@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>修图 - 苦瓜脸相机</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: "Microsoft YaHei", sans-serif;
+      background: linear-gradient(130deg, aqua, aquamarine, lightcoral, khaki, #fbe9d7);
+    }
+
+    .container {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 顶部提示栏 */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 20px;
+      background: rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(10px);
+      z-index: 10;
+    }
+
+    .top-bar .back-btn {
+      color: #fff;
+      cursor: pointer;
+      font-size: 16px;
+      padding: 6px 16px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.15);
+      border: none;
+      transition: all 0.3s;
+    }
+
+    .top-bar .back-btn:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    .top-bar .title {
+      color: #fff;
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .top-bar .placeholder {
+      width: 65px;
+    }
+
+    /* 上传区域（初始状态） */
+    .upload-area {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .upload-box {
+      text-align: center;
+      padding: 60px 80px;
+      border: 3px dashed rgba(255, 255, 255, 0.5);
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      transition: all 0.3s;
+    }
+
+    .upload-box:hover {
+      background: rgba(255, 255, 255, 0.2);
+      border-color: rgba(255, 255, 255, 0.8);
+      transform: scale(1.02);
+    }
+
+    .upload-icon {
+      font-size: 64px;
+      margin-bottom: 16px;
+    }
+
+    .upload-text {
+      font-size: 18px;
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    .upload-hint {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.6);
+      margin-top: 8px;
+    }
+
+    /* 预览区域 */
+    .preview-area {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      position: relative;
+      min-height: 0;
+    }
+
+    .preview-image {
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: 12px;
+      box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+      object-fit: contain;
+      transition: filter 0.3s;
+    }
+
+    /* loading 遮罩 */
+    .loading-overlay {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.5);
+      border-radius: 12px;
+      z-index: 5;
+    }
+
+    .loading-overlay.show {
+      display: flex;
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loading-text {
+      color: #fff;
+      margin-left: 12px;
+      font-size: 16px;
+    }
+
+    /* 控制面板 */
+    .control-panel {
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(15px);
+      padding: 12px 16px;
+      z-index: 1;
+    }
+
+    /* 滤镜类型切换 Tab */
+    .filter-tabs {
+      display: flex;
+      justify-content: center;
+      padding: 8px 0;
+      gap: 40px;
+    }
+
+    .tab-item {
+      color: #fff;
+      font-size: 14px;
+      padding: 8px 24px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 20px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      user-select: none;
+    }
+
+    .tab-item.active {
+      background: #07c160;
+      transform: scale(1.05);
+    }
+
+    .tab-item:hover:not(.active) {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    /* 普通滤镜列表 */
+    .filter-list {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 10px 0;
+      flex-wrap: wrap;
+    }
+
+    .filter-list.hidden { display: none; }
+
+    .filter-item {
+      padding: 8px 20px;
+      color: #fff;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 20px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      user-select: none;
+    }
+
+    .filter-item.active {
+      background: #07c160;
+      transform: scale(1.05);
+    }
+
+    .filter-item:hover:not(.active) {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    /* 滤镜强度调节 */
+    .filter-slider {
+      padding: 10px 30px;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 10px;
+      margin: 8px 10px;
+      display: none;
+    }
+
+    .filter-slider.show { display: block; }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .slider-title {
+      color: #fff;
+      font-size: 14px;
+    }
+
+    .slider-value {
+      color: #07c160;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .custom-slider {
+      width: 100%;
+      accent-color: #07c160;
+      cursor: pointer;
+    }
+
+    /* 苦瓜脸选项 */
+    .bitter-face-list {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 20px;
+      gap: 20px;
+    }
+
+    .bitter-face-list.hidden { display: none; }
+
+    .bitter-item {
+      width: 70px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.1);
+      cursor: pointer;
+      transition: all 0.3s ease;
+      user-select: none;
+    }
+
+    .bitter-item:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .bitter-item.active {
+      background: rgba(7, 193, 96, 0.3);
+      transform: scale(1.05);
+      box-shadow: 0 0 15px rgba(7, 193, 96, 0.3);
+    }
+
+    .bitter-item .preview-thumb {
+      width: 50px;
+      height: 50px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      background: rgba(0, 0, 0, 0.2);
+    }
+
+    .bitter-item span {
+      color: #fff;
+      font-size: 12px;
+    }
+
+    /* 强度调节 - 苦瓜脸 */
+    .intensity-slider {
+      padding: 10px 30px;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 10px;
+      margin: 8px 10px;
+      display: none;
+    }
+
+    .intensity-slider.show { display: block; }
+
+    /* 底部按钮 */
+    .bottom-buttons {
+      display: flex;
+      padding: 12px 20px;
+      gap: 20px;
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      align-items: center;
+      justify-content: center;
+    }
+
+    .action-btn {
+      padding: 10px 36px;
+      border-radius: 25px;
+      font-size: 15px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-weight: 600;
+    }
+
+    .action-btn:hover {
+      transform: scale(1.05);
+    }
+
+    .action-btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-back {
+      background: rgba(255, 255, 255, 0.85);
+      color: #333;
+    }
+
+    .btn-save {
+      background: #07c160;
+      color: #fff;
+    }
+
+    .btn-save:hover {
+      background: #06a050;
+    }
+
+    /* 隐藏的文件上传 */
+    #fileInput { display: none; }
+  </style>
+</head>
+<body>
+
+<div class="container" id="app">
+  <!-- 顶部栏 -->
+  <div class="top-bar">
+    <button class="back-btn" onclick="goHome()">← 返回</button>
+    <span class="title">修图</span>
+    <div class="placeholder"></div>
+  </div>
+
+  <!-- 上传区域 (无图片时显示) -->
+  <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+    <div class="upload-box">
+      <div class="upload-icon">📷</div>
+      <div class="upload-text">点击上传图片</div>
+      <div class="upload-hint">支持 JPG、PNG 格式</div>
+    </div>
+  </div>
+
+  <!-- 图片预览 (有图片时显示) -->
+  <div class="preview-area" id="previewArea" style="display: none;">
+    <img id="previewImage" class="preview-image" src="" alt="预览图片">
+    <div class="loading-overlay" id="loadingOverlay">
+      <div class="spinner"></div>
+      <span class="loading-text">处理中...</span>
+    </div>
+  </div>
+
+  <!-- 控制面板 (有图片时显示) -->
+  <div class="control-panel" id="controlPanel" style="display: none;">
+    <!-- 滤镜类型 Tab -->
+    <div class="filter-tabs">
+      <div class="tab-item active" id="tabNormal" onclick="switchFilterType('normal')">普通滤镜</div>
+      <div class="tab-item" id="tabBitter" onclick="switchFilterType('bitter')">苦瓜脸</div>
+    </div>
+
+    <!-- 普通滤镜 -->
+    <div class="filter-list" id="normalFilterList">
+      <div class="filter-item active" data-id="normal" onclick="selectFilter('normal', this)">原图</div>
+      <div class="filter-item" data-id="grayscale" onclick="selectFilter('grayscale', this)">黑白</div>
+      <div class="filter-item" data-id="sepia" onclick="selectFilter('sepia', this)">复古</div>
+      <div class="filter-item" data-id="brightness" onclick="selectFilter('brightness', this)">明亮</div>
+      <div class="filter-item" data-id="contrast" onclick="selectFilter('contrast', this)">对比度</div>
+    </div>
+
+    <!-- 滤镜强度调节 -->
+    <div class="filter-slider" id="filterSlider">
+      <div class="slider-header">
+        <span class="slider-title" id="sliderTitle">强度</span>
+        <span class="slider-value" id="sliderValue">0%</span>
+      </div>
+      <input type="range" class="custom-slider" id="filterRange" min="0" max="100" value="0" oninput="adjustFilter(this.value)">
+    </div>
+
+    <!-- 苦瓜脸选项 -->
+    <div class="bitter-face-list hidden" id="bitterFaceList">
+      <div class="bitter-item active" data-effect="" onclick="selectEffect('', this)">
+        <div class="preview-thumb">🖼️</div>
+        <span>原图</span>
+      </div>
+      <div class="bitter-item" data-effect="style1" onclick="selectEffect('style1', this)">
+        <div class="preview-thumb">😢</div>
+        <span>苦瓜脸1</span>
+      </div>
+      <div class="bitter-item" data-effect="style2" onclick="selectEffect('style2', this)">
+        <div class="preview-thumb">😩</div>
+        <span>苦瓜脸2</span>
+      </div>
+      <div class="bitter-item" data-effect="style3" onclick="selectEffect('style3', this)">
+        <div class="preview-thumb">😫</div>
+        <span>苦瓜脸3</span>
+      </div>
+    </div>
+
+    <!-- 苦瓜脸强度调节 -->
+    <div class="intensity-slider" id="intensitySlider">
+      <div class="slider-header">
+        <span class="slider-title">变形强度</span>
+        <span class="slider-value" id="intensityValue">100%</span>
+      </div>
+      <input type="range" class="custom-slider" id="intensityRange" min="10" max="200" value="100" oninput="adjustIntensity(this.value)">
+    </div>
+  </div>
+
+  <!-- 底部按钮 (有图片时显示) -->
+  <div class="bottom-buttons" id="bottomButtons" style="display: none;">
+    <button class="action-btn btn-back" onclick="resetImage()">🔄 重选图片</button>
+    <button class="action-btn btn-save" onclick="saveImage()">💾 保存图片</button>
+  </div>
+
+  <input type="file" id="fileInput" accept="image/*" onchange="handleFileSelect(event)">
+</div>
+
+<script>
+  const SERVER_URL = window.location.origin;
+
+  // 状态管理
+  let state = {
+    originalBase64: '',      // 原始图片 base64
+    currentBase64: '',       // 当前显示的 base64
+    filterType: 'normal',    // 当前 tab: 'normal' / 'bitter'
+    currentFilter: 'normal', // 普通滤镜 id
+    currentEffect: '',       // 苦瓜脸效果 id
+    intensity: 1.0,          // 苦瓜脸强度
+    filterValues: {
+      grayscale: 0,
+      sepia: 0,
+      brightness: 0,
+      contrast: 0
+    }
+  };
+
+  function goHome() {
+    window.location.href = '/';
+  }
+
+  // 文件选择
+  function handleFileSelect(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function (ev) {
+      state.originalBase64 = ev.target.result;
+      state.currentBase64 = ev.target.result;
+      showEditor();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function showEditor() {
+    document.getElementById('uploadArea').style.display = 'none';
+    document.getElementById('previewArea').style.display = 'flex';
+    document.getElementById('controlPanel').style.display = 'block';
+    document.getElementById('bottomButtons').style.display = 'flex';
+    updatePreview();
+  }
+
+  function updatePreview() {
+    document.getElementById('previewImage').src = state.currentBase64;
+  }
+
+  // 重选图片
+  function resetImage() {
+    state = {
+      originalBase64: '',
+      currentBase64: '',
+      filterType: 'normal',
+      currentFilter: 'normal',
+      currentEffect: '',
+      intensity: 1.0,
+      filterValues: { grayscale: 0, sepia: 0, brightness: 0, contrast: 0 }
+    };
+
+    document.getElementById('uploadArea').style.display = 'flex';
+    document.getElementById('previewArea').style.display = 'none';
+    document.getElementById('controlPanel').style.display = 'none';
+    document.getElementById('bottomButtons').style.display = 'none';
+    document.getElementById('previewImage').style.filter = '';
+    document.getElementById('fileInput').value = '';
+
+    // 重置 UI
+    switchFilterType('normal');
+  }
+
+  // 切换滤镜类型
+  function switchFilterType(type) {
+    state.filterType = type;
+    state.currentFilter = 'normal';
+    state.currentEffect = '';
+
+    // 更新 tab
+    document.getElementById('tabNormal').classList.toggle('active', type === 'normal');
+    document.getElementById('tabBitter').classList.toggle('active', type === 'bitter');
+
+    // 显示/隐藏列表
+    document.getElementById('normalFilterList').classList.toggle('hidden', type !== 'normal');
+    document.getElementById('bitterFaceList').classList.toggle('hidden', type !== 'bitter');
+    document.getElementById('filterSlider').classList.remove('show');
+    document.getElementById('intensitySlider').classList.toggle('show', type === 'bitter');
+
+    // 还原到原图
+    if (state.originalBase64) {
+      state.currentBase64 = state.originalBase64;
+      document.getElementById('previewImage').style.filter = '';
+      updatePreview();
+    }
+
+    // 重置普通滤镜选中态
+    document.querySelectorAll('#normalFilterList .filter-item').forEach(el => {
+      el.classList.toggle('active', el.dataset.id === 'normal');
+    });
+    // 重置苦瓜脸选中态
+    document.querySelectorAll('#bitterFaceList .bitter-item').forEach(el => {
+      el.classList.toggle('active', el.dataset.effect === '');
+    });
+  }
+
+  // 选择普通滤镜
+  function selectFilter(id, el) {
+    state.currentFilter = id;
+    document.querySelectorAll('#normalFilterList .filter-item').forEach(item => item.classList.remove('active'));
+    el.classList.add('active');
+
+    if (id === 'normal') {
+      document.getElementById('filterSlider').classList.remove('show');
+      document.getElementById('previewImage').style.filter = '';
+    } else {
+      document.getElementById('filterSlider').classList.add('show');
+      const names = { grayscale: '黑白', sepia: '复古', brightness: '明亮', contrast: '对比度' };
+      document.getElementById('sliderTitle').textContent = names[id] || id;
+      document.getElementById('filterRange').value = state.filterValues[id];
+      document.getElementById('sliderValue').textContent = state.filterValues[id] + '%';
+      applyFilterStyle();
+    }
+  }
+
+  // 调整普通滤镜强度
+  function adjustFilter(value) {
+    value = parseInt(value);
+    const filter = state.currentFilter;
+    if (filter === 'normal') return;
+    state.filterValues[filter] = value;
+    document.getElementById('sliderValue').textContent = value + '%';
+    applyFilterStyle();
+  }
+
+  // 应用 CSS 滤镜
+  function applyFilterStyle() {
+    const v = state.filterValues;
+    let filterStr = '';
+    switch (state.currentFilter) {
+      case 'grayscale': filterStr = `grayscale(${v.grayscale}%)`; break;
+      case 'sepia': filterStr = `sepia(${v.sepia}%)`; break;
+      case 'brightness': filterStr = `brightness(${100 + v.brightness}%)`; break;
+      case 'contrast': filterStr = `contrast(${100 + v.contrast}%)`; break;
+    }
+    document.getElementById('previewImage').style.filter = filterStr;
+  }
+
+  // 选择苦瓜脸特效
+  function selectEffect(effect, el) {
+    // 点击当前已选中的，恢复原图
+    if (state.currentEffect === effect && effect !== '') {
+      state.currentEffect = '';
+      state.currentBase64 = state.originalBase64;
+      updatePreview();
+      document.querySelectorAll('#bitterFaceList .bitter-item').forEach(item => {
+        item.classList.toggle('active', item.dataset.effect === '');
+      });
+      return;
+    }
+
+    state.currentEffect = effect;
+    document.querySelectorAll('#bitterFaceList .bitter-item').forEach(item => item.classList.remove('active'));
+    el.classList.add('active');
+
+    if (!effect) {
+      // 恢复原图
+      state.currentBase64 = state.originalBase64;
+      updatePreview();
+      return;
+    }
+
+    applyBitterEffect(effect);
+  }
+
+  // 调整苦瓜脸强度
+  function adjustIntensity(value) {
+    value = parseInt(value);
+    state.intensity = value / 100;
+    document.getElementById('intensityValue').textContent = value + '%';
+    if (state.currentEffect) {
+      applyBitterEffect(state.currentEffect);
+    }
+  }
+
+  // 调用后端 API 应用苦瓜脸特效
+  function applyBitterEffect(effect) {
+    showLoading(true);
+
+    // 从原图应用
+    let base64Data = state.originalBase64;
+    if (base64Data.includes(',')) {
+      base64Data = base64Data.split(',')[1];
+    }
+
+    fetch(`${SERVER_URL}/apply_filter`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        image: base64Data,
+        style: effect,
+        intensity: state.intensity
+      })
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.image) {
+        state.currentBase64 = 'data:image/jpeg;base64,' + data.image;
+        updatePreview();
+      } else if (data.error) {
+        alert('处理失败: ' + data.error);
+      }
+    })
+    .catch(err => {
+      console.error('请求失败:', err);
+      alert('网络错误，请确保服务器正在运行');
+    })
+    .finally(() => {
+      showLoading(false);
+    });
+  }
+
+  function showLoading(show) {
+    document.getElementById('loadingOverlay').classList.toggle('show', show);
+  }
+
+  // 保存图片
+  function saveImage() {
+    const img = document.getElementById('previewImage');
+    
+    // 创建 canvas 以应用 CSS 滤镜
+    const canvas = document.createElement('canvas');
+    const tempImg = new window.Image();
+    tempImg.crossOrigin = 'anonymous';
+    tempImg.onload = function () {
+      canvas.width = tempImg.naturalWidth;
+      canvas.height = tempImg.naturalHeight;
+      const ctx = canvas.getContext('2d');
+
+      // 应用 CSS 滤镜
+      ctx.filter = img.style.filter || 'none';
+      ctx.drawImage(tempImg, 0, 0);
+
+      // 下载
+      const link = document.createElement('a');
+      link.download = `bitter_face_${Date.now()}.jpg`;
+      link.href = canvas.toDataURL('image/jpeg', 0.9);
+      link.click();
+    };
+    tempImg.src = state.currentBase64;
+  }
+</script>
+
+</body>
+</html>

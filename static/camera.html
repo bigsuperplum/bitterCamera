@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>拍照 - 苦瓜脸相机</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: "Microsoft YaHei", sans-serif;
+      background: #000;
+    }
+
+    .container {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* 顶部特效按钮 */
+    .effect-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      padding: 10px 0;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.6), transparent);
+    }
+
+    .effect-bar .button-group {
+      display: flex;
+      gap: 12px;
+      padding: 6px 16px;
+      overflow-x: auto;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .effect-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      padding: 6px 10px;
+      border-radius: 10px;
+      transition: all 0.3s;
+      user-select: none;
+      min-width: 65px;
+    }
+
+    .effect-btn:hover {
+      background: rgba(255,255,255,0.15);
+    }
+
+    .effect-btn.active {
+      background: rgba(7, 193, 96, 0.3);
+      box-shadow: 0 0 10px rgba(7, 193, 96, 0.3);
+    }
+
+    .effect-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .effect-name {
+      color: #fff;
+      font-size: 11px;
+    }
+
+    /* 摄像头预览区域 */
+    .camera-area {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #111;
+    }
+
+    #videoElement {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* 特效叠加层 */
+    #effectOverlay {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+      pointer-events: none;
+    }
+
+    /* 拍照后预览 */
+    #capturedPreview {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: none;
+      background: #000;
+    }
+
+    /* 隐藏的 canvas */
+    #captureCanvas {
+      display: none;
+    }
+
+    /* 未授权摄像头时提示 */
+    .camera-error {
+      color: #fff;
+      text-align: center;
+      padding: 40px;
+      display: none;
+    }
+
+    .camera-error h3 {
+      margin-bottom: 15px;
+      font-size: 20px;
+    }
+
+    .camera-error p {
+      color: rgba(255,255,255,0.7);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .camera-error button {
+      margin-top: 20px;
+      padding: 10px 30px;
+      border: none;
+      border-radius: 20px;
+      background: #07c160;
+      color: #fff;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    /* 底部按钮区域 */
+    .footer {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 30px;
+      background: linear-gradient(to top, rgba(0,0,0,0.7), transparent);
+      z-index: 10;
+      gap: 30px;
+    }
+
+    /* 拍照按钮 */
+    .capture-btn {
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      border: 4px solid #fff;
+      background: rgba(255,255,255,0.2);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .capture-btn:hover {
+      background: rgba(255,255,255,0.35);
+    }
+
+    .capture-btn:active {
+      transform: scale(0.93);
+    }
+
+    .capture-inner {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: #fff;
+    }
+
+    /* 切换摄像头按钮 */
+    .switch-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255,255,255,0.2);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s;
+      color: #fff;
+      font-size: 22px;
+    }
+
+    .switch-btn:hover {
+      background: rgba(255,255,255,0.35);
+    }
+
+    /* 拍照后的操作按钮 */
+    .action-btn {
+      padding: 12px 32px;
+      border: none;
+      border-radius: 25px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .action-btn:hover { transform: scale(1.05); }
+    .action-btn:active { transform: scale(0.97); }
+
+    .btn-retake {
+      background: rgba(255, 255, 255, 0.85);
+      color: #333;
+    }
+
+    .btn-download {
+      background: #07c160;
+      color: #fff;
+    }
+
+    .btn-home {
+      background: rgba(255,255,255,0.2);
+      color: #fff;
+    }
+
+    /* loading */
+    .processing-indicator {
+      position: absolute;
+      top: 80px;
+      right: 16px;
+      z-index: 15;
+      background: rgba(0,0,0,0.6);
+      border-radius: 20px;
+      padding: 6px 14px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .processing-indicator.show {
+      display: flex;
+    }
+
+    .mini-spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .processing-indicator span {
+      color: #fff;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- 处理中指示器 -->
+  <div class="processing-indicator" id="processingIndicator">
+    <div class="mini-spinner"></div>
+    <span>实时处理中…</span>
+  </div>
+
+  <!-- 顶部特效选择 -->
+  <div class="effect-bar" id="effectBar">
+    <div class="button-group">
+      <div class="effect-btn active" data-style="style0" onclick="selectStyle('style0', this)">
+        <div class="effect-icon">🖼️</div>
+        <span class="effect-name">原图</span>
+      </div>
+      <div class="effect-btn" data-style="style1" onclick="selectStyle('style1', this)">
+        <div class="effect-icon">😢</div>
+        <span class="effect-name">苦瓜脸1</span>
+      </div>
+      <div class="effect-btn" data-style="style2" onclick="selectStyle('style2', this)">
+        <div class="effect-icon">😩</div>
+        <span class="effect-name">苦瓜脸2</span>
+      </div>
+      <div class="effect-btn" data-style="style3" onclick="selectStyle('style3', this)">
+        <div class="effect-icon">😫</div>
+        <span class="effect-name">苦瓜脸3</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 摄像头区域 -->
+  <div class="camera-area">
+    <video id="videoElement" autoplay playsinline muted></video>
+    <img id="effectOverlay" alt="">
+    <img id="capturedPreview" alt="拍照预览">
+    <canvas id="captureCanvas"></canvas>
+
+    <!-- 无法访问摄像头时的提示 -->
+    <div class="camera-error" id="cameraError">
+      <h3>📷 无法访问摄像头</h3>
+      <p>请确保浏览器已允许使用摄像头，<br>且通过 HTTPS 或 localhost 访问本页面。</p>
+      <button onclick="startCamera()">重试</button>
+      <br>
+      <button onclick="goHome()" style="margin-top: 10px; background: rgba(255,255,255,0.2);">返回首页</button>
+    </div>
+  </div>
+
+  <!-- 底部按钮 - 拍照模式 -->
+  <div class="footer" id="captureFooter">
+    <button class="btn-home action-btn" onclick="goHome()">🏠</button>
+    <div class="capture-btn" onclick="takePhoto()">
+      <div class="capture-inner"></div>
+    </div>
+    <button class="switch-btn" onclick="switchCamera()">🔄</button>
+  </div>
+
+  <!-- 底部按钮 - 预览模式 -->
+  <div class="footer" id="previewFooter" style="display: none;">
+    <button class="action-btn btn-retake" onclick="retakePhoto()">↩ 重拍</button>
+    <button class="action-btn btn-download" onclick="downloadPhoto()">💾 保存</button>
+  </div>
+</div>
+
+<script>
+  const SERVER_URL = window.location.origin;
+
+  let currentStyle = 'style0';
+  let stream = null;
+  let facingMode = 'user'; // 'user' = 前置, 'environment' = 后置
+  let isProcessing = false;
+  let frameTimer = null;
+  let capturedDataUrl = '';
+
+  function goHome() {
+    stopCamera();
+    window.location.href = '/';
+  }
+
+  // ===== 摄像头控制 =====
+  async function startCamera() {
+    try {
+      document.getElementById('cameraError').style.display = 'none';
+
+      if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+      }
+
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: facingMode, width: { ideal: 640 }, height: { ideal: 480 } },
+        audio: false
+      });
+
+      const video = document.getElementById('videoElement');
+      video.srcObject = stream;
+      video.style.display = 'block';
+      video.play();
+
+      // 开始实时帧处理
+      startFrameProcessing();
+    } catch (err) {
+      console.error('无法访问摄像头:', err);
+      document.getElementById('cameraError').style.display = 'block';
+      document.getElementById('videoElement').style.display = 'none';
+    }
+  }
+
+  function stopCamera() {
+    stopFrameProcessing();
+    if (stream) {
+      stream.getTracks().forEach(t => t.stop());
+      stream = null;
+    }
+  }
+
+  function switchCamera() {
+    facingMode = facingMode === 'user' ? 'environment' : 'user';
+    startCamera();
+  }
+
+  // ===== 实时帧处理 =====
+  function startFrameProcessing() {
+    stopFrameProcessing();
+    frameTimer = setInterval(() => {
+      if (currentStyle !== 'style0' && !isProcessing) {
+        processFrame();
+      }
+    }, 200); // 每 200ms 处理一帧
+  }
+
+  function stopFrameProcessing() {
+    if (frameTimer) {
+      clearInterval(frameTimer);
+      frameTimer = null;
+    }
+  }
+
+  function processFrame() {
+    const video = document.getElementById('videoElement');
+    if (!video.videoWidth || !video.videoHeight) return;
+
+    isProcessing = true;
+    document.getElementById('processingIndicator').classList.add('show');
+
+    const canvas = document.getElementById('captureCanvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0);
+
+    const base64 = canvas.toDataURL('image/jpeg', 0.6).split(',')[1];
+
+    fetch(`${SERVER_URL}/apply_filter`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        image: base64,
+        style: currentStyle,
+        intensity: 1.0
+      })
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.image) {
+        const overlay = document.getElementById('effectOverlay');
+        overlay.src = 'data:image/jpeg;base64,' + data.image;
+        overlay.style.display = 'block';
+      }
+    })
+    .catch(err => {
+      console.error('帧处理失败:', err);
+    })
+    .finally(() => {
+      isProcessing = false;
+      document.getElementById('processingIndicator').classList.remove('show');
+    });
+  }
+
+  // ===== 特效选择 =====
+  function selectStyle(style, el) {
+    currentStyle = style;
+    document.querySelectorAll('.effect-btn').forEach(btn => btn.classList.remove('active'));
+    el.classList.add('active');
+
+    const overlay = document.getElementById('effectOverlay');
+    if (style === 'style0') {
+      overlay.style.display = 'none';
+    }
+  }
+
+  // ===== 拍照 =====
+  function takePhoto() {
+    const video = document.getElementById('videoElement');
+    if (!video.videoWidth) return;
+
+    const canvas = document.getElementById('captureCanvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0);
+
+    // 如果有特效叠加，用特效图，否则用原图
+    const overlay = document.getElementById('effectOverlay');
+    if (currentStyle !== 'style0' && overlay.style.display !== 'none' && overlay.src) {
+      capturedDataUrl = overlay.src;
+    } else {
+      capturedDataUrl = canvas.toDataURL('image/jpeg', 0.9);
+    }
+
+    // 显示预览
+    const preview = document.getElementById('capturedPreview');
+    preview.src = capturedDataUrl;
+    preview.style.display = 'block';
+
+    // 隐藏视频和特效叠加
+    video.style.display = 'none';
+    overlay.style.display = 'none';
+
+    // 切换底部按钮
+    document.getElementById('captureFooter').style.display = 'none';
+    document.getElementById('previewFooter').style.display = 'flex';
+    document.getElementById('effectBar').style.display = 'none';
+
+    stopFrameProcessing();
+  }
+
+  function retakePhoto() {
+    document.getElementById('capturedPreview').style.display = 'none';
+    document.getElementById('videoElement').style.display = 'block';
+    document.getElementById('captureFooter').style.display = 'flex';
+    document.getElementById('previewFooter').style.display = 'none';
+    document.getElementById('effectBar').style.display = 'flex';
+    capturedDataUrl = '';
+    startCamera();
+  }
+
+  function downloadPhoto() {
+    if (!capturedDataUrl) return;
+    const link = document.createElement('a');
+    link.download = `bitter_camera_${Date.now()}.jpg`;
+    link.href = capturedDataUrl;
+    link.click();
+  }
+
+  // ===== 初始化 =====
+  window.addEventListener('load', () => {
+    startCamera();
+  });
+
+  // 页面离开时释放摄像头
+  window.addEventListener('beforeunload', () => {
+    stopCamera();
+  });
+</script>
+
+</body>
+</html>

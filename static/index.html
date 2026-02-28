@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>苦瓜脸相机</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: "KaiTi", "STKaiti", "楷体", "Microsoft YaHei", sans-serif;
+    }
+
+    .container {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #f6d5f7, #fbe9d7);
+      transition: background 0.5s ease;
+    }
+
+    .container.dark-mode {
+      background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+    }
+
+    /* 背景星星效果 */
+    .container::before {
+      content: '';
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      background-image:
+        radial-gradient(aquamarine 1px, transparent 2px),
+        radial-gradient(white 1px, transparent 2px);
+      background-size: 50px 50px;
+      background-position: 0 0, 25px 25px;
+      opacity: 0.1;
+      animation: twinkle 5s infinite alternate;
+    }
+
+    @keyframes twinkle {
+      from { opacity: 0.05; }
+      to { opacity: 0.15; }
+    }
+
+    /* 粒子效果 */
+    .particles {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+    }
+
+    .particle {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.6);
+      border-radius: 50%;
+      bottom: -10px;
+      animation: particleFloat linear infinite;
+    }
+
+    @keyframes particleFloat {
+      0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+      10% { opacity: 1; }
+      90% { opacity: 1; }
+      100% { transform: translateY(-100vh) rotate(720deg); opacity: 0; }
+    }
+
+    /* 几何图形装饰 */
+    .shapes {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .shape {
+      position: absolute;
+      opacity: 0.15;
+      animation: float 6s ease-in-out infinite;
+    }
+
+    .circle-shape {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      border: 3px solid #ff6b6b;
+      top: 15%;
+      right: 10%;
+      animation-delay: 0s;
+    }
+
+    .square-shape {
+      width: 60px;
+      height: 60px;
+      border: 3px solid #50c9c3;
+      top: 70%;
+      left: 8%;
+      transform: rotate(45deg);
+      animation-delay: 2s;
+    }
+
+    .triangle-shape {
+      width: 0;
+      height: 0;
+      border-left: 35px solid transparent;
+      border-right: 35px solid transparent;
+      border-bottom: 60px solid rgba(255, 175, 189, 0.3);
+      top: 25%;
+      left: 5%;
+      animation-delay: 4s;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-20px); }
+    }
+
+    /* 主题切换按钮 */
+    .theme-switch {
+      position: absolute;
+      top: 25px;
+      right: 25px;
+      z-index: 10;
+      cursor: pointer;
+      padding: 8px 18px;
+      background: rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      transition: all 0.3s ease;
+      user-select: none;
+    }
+
+    .theme-switch:hover {
+      background: rgba(255, 255, 255, 0.35);
+      transform: scale(1.05);
+    }
+
+    .theme-text {
+      font-size: 14px;
+      color: #333;
+    }
+
+    .dark-mode .theme-text {
+      color: #eee;
+    }
+
+    /* 标题 */
+    .title-container {
+      text-align: center;
+      margin-bottom: 60px;
+      position: relative;
+      z-index: 1;
+      animation: fadeIn 1s ease-out;
+    }
+
+    .title {
+      font-size: 56px;
+      font-weight: bold;
+      background: linear-gradient(45deg, #ff6b6b, khaki);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: none;
+      margin-bottom: 12px;
+      animation: titleFloat 3s ease-in-out infinite;
+    }
+
+    .dark-mode .title {
+      background: linear-gradient(45deg, #e94560, #ffd460);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+
+    @keyframes titleFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    .subtitle-wrapper {
+      margin-top: 10px;
+    }
+
+    .subtitle {
+      font-size: 18px;
+      color: rgba(100, 100, 100, 0.8);
+      letter-spacing: 4px;
+    }
+
+    .dark-mode .subtitle {
+      color: rgba(200, 200, 200, 0.7);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 按钮容器 */
+    .button-container {
+      display: flex;
+      gap: 50px;
+      z-index: 1;
+      animation: fadeIn 1.2s ease-out;
+    }
+
+    .button-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      padding: 25px 35px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      transition: all 0.3s ease;
+      min-width: 140px;
+    }
+
+    .button-item:hover {
+      transform: translateY(-8px) scale(1.05);
+      background: rgba(255, 255, 255, 0.35);
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    .dark-mode .button-item {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .dark-mode .button-item:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .button-icon {
+      width: 56px;
+      height: 56px;
+      object-fit: contain;
+      /* 使用 SVG 内联图标替代 */
+    }
+
+    .button-text {
+      font-size: 18px;
+      font-weight: 600;
+      color: #333;
+    }
+
+    .dark-mode .button-text {
+      color: #eee;
+    }
+
+    /* SVG 图标样式 */
+    .icon-svg {
+      width: 56px;
+      height: 56px;
+    }
+
+    .icon-svg path, .icon-svg circle, .icon-svg rect, .icon-svg line, .icon-svg polyline {
+      stroke: #ff6b6b;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .dark-mode .icon-svg path,
+    .dark-mode .icon-svg circle,
+    .dark-mode .icon-svg rect,
+    .dark-mode .icon-svg line,
+    .dark-mode .icon-svg polyline {
+      stroke: #e94560;
+    }
+
+    /* 浮动光点 */
+    .floating-lights {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .light {
+      position: absolute;
+      width: 200px;
+      height: 200px;
+      border-radius: 50%;
+      filter: blur(60px);
+      opacity: 0.3;
+    }
+
+    .light:nth-child(1) {
+      background: #ffafbd;
+      top: -50px;
+      left: -50px;
+      animation: float 10s ease-in-out infinite;
+    }
+
+    .light:nth-child(2) {
+      background: #96deda;
+      bottom: 10%;
+      right: -50px;
+      animation: float 8s ease-in-out infinite reverse;
+    }
+
+    .light:nth-child(3) {
+      background: #ffd1ff;
+      bottom: -50px;
+      left: 30%;
+      animation: float 12s ease-in-out infinite;
+    }
+
+    .light:nth-child(4) {
+      background: #a18cd1;
+      top: 20%;
+      right: 20%;
+      animation: float 9s ease-in-out infinite reverse;
+    }
+
+    /* 底部波浪 */
+    .bottom-wave {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      z-index: 0;
+    }
+
+    .bottom-wave svg {
+      display: block;
+      width: 100%;
+      height: 80px;
+    }
+
+    /* 光环装饰 */
+    .light-ring {
+      position: absolute;
+      width: 350px;
+      height: 350px;
+      border: 2px solid rgba(255, 255, 255, 0.1);
+      border-radius: 50%;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      animation: ringPulse 4s ease-in-out infinite;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    @keyframes ringPulse {
+      0%, 100% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.3; }
+      50% { transform: translate(-50%, -50%) scale(1.1); opacity: 0.1; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container" id="container">
+  <!-- 粒子效果 -->
+  <div class="particles">
+    <div class="particle" style="left: 10%; animation-duration: 8s;"></div>
+    <div class="particle" style="left: 30%; animation-duration: 12s;"></div>
+    <div class="particle" style="left: 50%; animation-duration: 10s;"></div>
+    <div class="particle" style="left: 70%; animation-duration: 15s;"></div>
+    <div class="particle" style="left: 90%; animation-duration: 9s;"></div>
+    <div class="particle" style="left: 15%; animation-duration: 14s;"></div>
+    <div class="particle" style="left: 45%; animation-duration: 11s;"></div>
+    <div class="particle" style="left: 85%; animation-duration: 13s;"></div>
+  </div>
+
+  <!-- 几何装饰 -->
+  <div class="shapes">
+    <div class="shape circle-shape"></div>
+    <div class="shape square-shape"></div>
+    <div class="shape triangle-shape"></div>
+  </div>
+
+  <!-- 浮动光点 -->
+  <div class="floating-lights">
+    <div class="light"></div>
+    <div class="light"></div>
+    <div class="light"></div>
+    <div class="light"></div>
+  </div>
+
+  <!-- 光环装饰 -->
+  <div class="light-ring"></div>
+
+  <!-- 主题切换 -->
+  <div class="theme-switch" id="themeSwitch">
+    <span class="theme-text" id="themeText">🌙 冷色</span>
+  </div>
+
+  <!-- 标题 -->
+  <div class="title-container">
+    <div class="title">苦瓜脸相机</div>
+    <div class="subtitle-wrapper">
+      <span class="subtitle">让照片更有趣</span>
+    </div>
+  </div>
+
+  <!-- 功能按钮 -->
+  <div class="button-container">
+    <div class="button-item" onclick="goToCamera()">
+      <svg class="icon-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+        <rect x="4" y="12" width="40" height="28" rx="4"/>
+        <path d="M16 12L18 6H30L32 12"/>
+        <circle cx="24" cy="26" r="8"/>
+        <circle cx="24" cy="26" r="4"/>
+      </svg>
+      <span class="button-text">拍照</span>
+    </div>
+    <div class="button-item" onclick="goToEdit()">
+      <svg class="icon-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+        <rect x="6" y="6" width="36" height="36" rx="4"/>
+        <circle cx="18" cy="18" r="4"/>
+        <polyline points="6 36 16 24 24 32 32 22 42 34"/>
+      </svg>
+      <span class="button-text">修图</span>
+    </div>
+  </div>
+
+  <!-- 底部波浪 -->
+  <div class="bottom-wave">
+    <svg viewBox="0 0 1440 120" preserveAspectRatio="none">
+      <path fill="rgba(255, 255, 255, 0.1)" d="M0,48L48,56C96,64,192,80,288,80C384,80,480,64,576,56C672,48,768,48,864,56C960,64,1056,80,1152,80C1248,80,1344,64,1392,56L1440,48L1440,120L0,120Z"/>
+    </svg>
+  </div>
+</div>
+
+<script>
+  // 主题切换
+  let isDarkMode = localStorage.getItem('isDarkMode') === 'true';
+  
+  function updateTheme() {
+    const container = document.getElementById('container');
+    const text = document.getElementById('themeText');
+    if (isDarkMode) {
+      container.classList.add('dark-mode');
+      text.textContent = '☀️ 暖色';
+    } else {
+      container.classList.remove('dark-mode');
+      text.textContent = '🌙 冷色';
+    }
+  }
+
+  updateTheme();
+
+  document.getElementById('themeSwitch').addEventListener('click', () => {
+    isDarkMode = !isDarkMode;
+    localStorage.setItem('isDarkMode', isDarkMode);
+    updateTheme();
+  });
+
+  // 页面跳转
+  function goToCamera() {
+    window.location.href = '/camera';
+  }
+
+  function goToEdit() {
+    window.location.href = '/edit';
+  }
+</script>
+
+</body>
+</html>
